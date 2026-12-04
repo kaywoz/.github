@@ -1,0 +1,4 @@
+# Repos that receive the shared Claude blocks. One per line: <owner/repo> <file>
+# The file must contain the markers (see README.md); a target without them is skipped.
+kaywoz/bluestuff CLAUDE.md
+kaywoz/home0ps CLAUDE.md
