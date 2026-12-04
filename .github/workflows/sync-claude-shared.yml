@@ -1,0 +1,58 @@
+name: sync claude shared rules
+# Copies claude/*.md into every repo in claude/sync-targets.txt, between the shared markers,
+# and opens (or updates) one PR per repo. Never pushes to a target's main.
+
+on:
+  push:
+    branches: [main]
+    paths: ["claude/**", "scripts/sync-block.sh", ".github/workflows/sync-claude-shared.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-claude-shared
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync into target repos
+        env:
+          # Fine-grained PAT: Contents + Pull requests read/write on the target repos only.
+          GH_TOKEN: ${{ secrets.CLAUDE_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "${GH_TOKEN:-}" ] || { echo "::error::secret CLAUDE_SYNC_TOKEN is not set"; exit 1; }
+          branch="chore/sync-claude-shared"
+          src_sha="$(git rev-parse --short HEAD)"
+          grep -vE '^\s*(#|$)' claude/sync-targets.txt | while read -r repo file; do
+            echo "::group::$repo"
+            dir="$(mktemp -d)"
+            git clone -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${repo}.git" "$dir"
+            changed=0
+            for src in claude/*.md; do
+              name="$(basename "$src" .md)"
+              rc=0; bash scripts/sync-block.sh "$src" "$dir/$file" "$name" || rc=$?
+              if [ "$rc" = 3 ]; then echo "::warning::$repo $file: no markers for '$name', skipped"; continue; fi
+              [ "$rc" = 0 ] || exit "$rc"
+            done
+            if git -C "$dir" diff --quiet; then echo "$repo: up to date"; echo "::endgroup::"; continue; fi
+            git -C "$dir" checkout -q -B "$branch"
+            git -C "$dir" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -qam "Sync shared Claude rules from kaywoz/.github@${src_sha}"
+            git -C "$dir" push -q --force origin "$branch"
+            open="$(gh api "repos/${repo}/pulls?head=${repo%%/*}:${branch}&state=open" --jq 'length')"
+            if [ "$open" = 0 ]; then
+              gh api "repos/${repo}/pulls" -f title="Sync shared Claude rules" -f head="$branch" -f base=main \
+                -f body="Shared section of \`${file}\` updated from kaywoz/.github@${src_sha}. Edit the source there, not here." --jq .html_url
+            else
+              echo "$repo: PR already open, branch updated"
+            fi
+            echo "::endgroup::"
+          done
