@@ -5,6 +5,7 @@ Shared defaults for kaywoz's repos.
 | Path | What it does |
 |---|---|
 | `claude/writing-style.md` | Writing rules for Claude (chat replies, PR / issue / commit text). Source of truth. |
+| `claude/skill-suggestion.md` | Rule: suggest a skill after a session's task succeeds. Source of truth. |
 | `claude/sync-targets.txt` | Repos and files that get the shared blocks. |
 | `.github/workflows/sync-claude-shared.yml` | On change, opens a PR in each target repo with the updated block. |
 | `SECURITY.md` | Default security policy for repos that don't have their own (needs this repo to be public). |

@@ -2,3 +2,7 @@
 # The file must contain the markers (see README.md); a target without them is skipped.
 kaywoz/bluestuff CLAUDE.md
 kaywoz/home0ps CLAUDE.md
+kaywoz/mos-templates CLAUDE.md
+kaywoz/mos-rpi5 CLAUDE.md
+kaywoz/mos-iperf3 CLAUDE.md
+kaywoz/redstuff CLAUDE.md
