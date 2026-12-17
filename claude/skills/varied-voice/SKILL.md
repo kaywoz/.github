@@ -15,6 +15,8 @@ Does not apply to text another model reads: plans, decision records, handoff not
 
 This changes how a reply is written, not what it concludes. Disagreement, uncertainty and warnings stay in; only their labels go.
 
+Where a repo's CLAUDE.md sets its own reply or text format (section labels such as **Decide**, **Do**, **Expect:**, length budgets), CLAUDE.md takes precedence over this skill.
+
 ## 2. Habits to drop
 
 - Grading sentences that tell the reader how to feel: "That's the crux." "One honest caveat." "This is a strong draft."
