@@ -1,5 +1,6 @@
 name: sync claude shared rules
 # Copies claude/*.md into every repo in claude/sync-targets.txt, between the shared markers,
+# copies claude/skills/<name>/ whole into each target's .claude/skills/<name>/,
 # and opens (or updates) one PR per repo. Never pushes to a target's main.
 
 on:
@@ -42,15 +43,23 @@ jobs:
               if [ "$rc" = 3 ]; then echo "::warning::$repo $file: no markers for '$name', skipped"; continue; fi
               [ "$rc" = 0 ] || exit "$rc"
             done
-            if git -C "$dir" diff --quiet; then echo "$repo: up to date"; echo "::endgroup::"; continue; fi
+            for skill in claude/skills/*/; do
+              [ -f "${skill}SKILL.md" ] || continue
+              name="$(basename "$skill")"
+              rm -rf "$dir/.claude/skills/$name"
+              mkdir -p "$dir/.claude/skills"
+              cp -R "$skill" "$dir/.claude/skills/$name"
+            done
+            git -C "$dir" add -A
+            if git -C "$dir" diff --cached --quiet; then echo "$repo: up to date"; echo "::endgroup::"; continue; fi
             git -C "$dir" checkout -q -B "$branch"
             git -C "$dir" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -qam "Sync shared Claude rules from kaywoz/.github@${src_sha}"
+              commit -qm "Sync shared Claude rules from kaywoz/.github@${src_sha}"
             git -C "$dir" push -q --force origin "$branch"
             open="$(gh api "repos/${repo}/pulls?head=${repo%%/*}:${branch}&state=open" --jq 'length')"
             if [ "$open" = 0 ]; then
               gh api "repos/${repo}/pulls" -f title="Sync shared Claude rules" -f head="$branch" -f base=main \
-                -f body="Shared section of \`${file}\` updated from kaywoz/.github@${src_sha}. Edit the source there, not here." --jq .html_url
+                -f body="Shared section of \`${file}\` and shared skills in \`.claude/skills/\` updated from kaywoz/.github@${src_sha}. Edit the source there, not here." --jq .html_url
             else
               echo "$repo: PR already open, branch updated"
             fi
